@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بازی صد - قبیله من</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tahoma', sans-serif;
+            background: linear-gradient(135deg, #2d5016, #4a7c59);
+            overflow: hidden;
+            user-select: none;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+
+
+
+
+        .resources {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 150;
+        }
+
+        .resource {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 6px 10px;
+            border-radius: 20px;
+            border: 2px solid #8B4513;
+            min-width: 80px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .resource-icon {
+            width: 18px;
+            height: 18px;
+            font-size: 16px;
+        }
+
+        .resource-amount {
+            color: white;
+            font-weight: bold;
+            font-size: 13px;
+            min-width: 35px;
+        }
+
+        .main-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-map {
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(139, 69, 19, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(34, 139, 34, 0.3) 0%, transparent 50%),
+                linear-gradient(45deg, #228B22 0%, #32CD32 50%, #228B22 100%);
+            position: relative;
+            cursor: crosshair;
+        }
+
+        .grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+
+        .building {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 6px;
+            border: 2px solid transparent;
+            touch-action: manipulation;
+        }
+
+        .building:active {
+            transform: scale(1.1);
+            border-color: #FFD700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+
+        .building.selected {
+            border-color: #FF4500;
+            box-shadow: 0 0 20px rgba(255, 69, 0, 0.7);
+        }
+
+        .building-icon {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            background: rgba(139, 69, 19, 0.8);
+            border-radius: 4px;
+            border: 2px solid #8B4513;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: -280px;
+            top: 0;
+            bottom: 60px;
+            width: 280px;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 15px;
+            border-radius: 0 15px 15px 0;
+            border: 2px solid #8B4513;
+            border-left: none;
+            overflow-y: auto;
+            transition: left 0.3s ease;
+            z-index: 200;
+        }
+
+        .sidebar.open {
+            left: 0;
+        }
+
+        .sidebar h3 {
+            color: #FFD700;
+            margin: 0 0 15px 0;
+            text-align: center;
+            font-size: 16px;
+            border-bottom: 2px solid #8B4513;
+            padding-bottom: 10px;
+        }
+
+        .building-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            margin: 8px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            touch-action: manipulation;
+        }
+
+        .building-option:active {
+            background: rgba(255, 215, 0, 0.2);
+            border-color: #FFD700;
+            transform: scale(0.98);
+        }
+
+        .building-option.selected {
+            background: rgba(255, 69, 0, 0.3);
+            border-color: #FF4500;
+        }
+
+        .building-option-icon {
+            font-size: 24px;
+            width: 30px;
+            text-align: center;
+        }
+
+        .building-option-info {
+            flex: 1;
+        }
+
+        .building-option-name {
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .building-option-cost {
+            color: #FFD700;
+            font-size: 11px;
+            margin-bottom: 2px;
+        }
+
+        .building-option-level {
+            color: #87CEEB;
+            font-size: 10px;
+        }
+
+        .slide-handle {
+            position: fixed;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 50px;
+            height: 80px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 3px solid #8B4513;
+            border-left: none;
+            border-radius: 0 25px 25px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 250;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .slide-handle:active {
+            background: rgba(255, 215, 0, 0.3);
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .slide-handle.open {
+            left: 280px;
+        }
+
+        .slide-handle-icon {
+            color: #FFD700;
+            font-size: 24px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .action-buttons {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 10px 16px;
+            background: linear-gradient(45deg, #FF4500, #FF6347);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid #FF4500;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            touch-action: manipulation;
+            min-height: 44px;
+        }
+
+        .action-btn:active {
+            background: linear-gradient(45deg, #FF6347, #FF4500);
+            transform: scale(0.98);
+            box-shadow: 0 2px 8px rgba(255, 69, 0, 0.4);
+        }
+
+
+
+        .notification {
+            position: fixed;
+            top: 60px;
+            left: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            color: #FFD700;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 2px solid #FFD700;
+            transform: translateY(-100px);
+            transition: transform 0.3s ease;
+            z-index: 200;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .notification.show {
+            transform: translateY(0);
+        }
+
+        .construction-timer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #FFD700;
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: bold;
+            border: 1px solid #FFD700;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+
+
+        <div class="resources">
+            <div class="resource">
+                <div class="resource-icon">🪙</div>
+                <div class="resource-amount" id="coins">1000</div>
+            </div>
+            <div class="resource">
+                <div class="resource-icon">📚</div>
+                <div class="resource-amount" id="knowledge">500</div>
+            </div>
+            <div class="resource">
+                <div class="resource-icon">💪</div>
+                <div class="resource-amount" id="morale">750</div>
+            </div>
+        </div>
+
+        <div class="main-area">
+            <div class="game-map" id="gameMap">
+                <div class="grid-overlay"></div>
+                
+                <!-- ساختمان‌های اولیه -->
+                <div class="building" style="top: 150px; left: 160px;" data-type="townhall">
+                    <div class="building-icon">🏛️</div>
+                </div>
+                
+                <div class="building" style="top: 220px; left: 100px;" data-type="house">
+                    <div class="building-icon">🏠</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar" id="sidebar">
+            <h3>ساخت ساختمان</h3>
+            
+            <div class="building-option" data-building="house">
+                <div class="building-option-icon">🏠</div>
+                <div class="building-option-info">
+                    <div class="building-option-name">خانه</div>
+                    <div class="building-option-cost">هزینه: 🪙 100</div>
+                    <div class="building-option-level">سطح دانش: پایه</div>
+                </div>
+            </div>
+            
+            <div class="building-option" data-building="farm">
+                <div class="building-option-icon">🌾</div>
+                <div class="building-option-info">
+                    <div class="building-option-name">مزرعه</div>
+                    <div class="building-option-cost">هزینه: 🪙 150</div>
+                    <div class="building-option-level">سطح دانش: پایه</div>
+                </div>
+            </div>
+            
+            <div class="building-option" data-building="academy">
+                <div class="building-option-icon">🎓</div>
+                <div class="building-option-info">
+                    <div class="building-option-name">دانشکده</div>
+                    <div class="building-option-cost">هزینه: 🪙 300 📚 100</div>
+                    <div class="building-option-level">سطح دانش: متوسط</div>
+                </div>
+            </div>
+            
+            <div class="building-option" data-building="barracks">
+                <div class="building-option-icon">⚔️</div>
+                <div class="building-option-info">
+                    <div class="building-option-name">پادگان</div>
+                    <div class="building-option-cost">هزینه: 🪙 250 💪 50</div>
+                    <div class="building-option-level">سطح دانش: متوسط</div>
+                </div>
+            </div>
+            
+            <div class="building-option" data-building="mine">
+                <div class="building-option-icon">⛏️</div>
+                <div class="building-option-info">
+                    <div class="building-option-name">معدن</div>
+                    <div class="building-option-cost">هزینه: 🪙 200</div>
+                    <div class="building-option-level">سطح دانش: پایه</div>
+                </div>
+            </div>
+
+            <div class="building-option" data-building="tower">
+                <div class="building-option-icon">🗼</div>
+                <div class="building-option-info">
+                    <div class="building-option-name">برج دفاعی</div>
+                    <div class="building-option-cost">هزینه: 🪙 400 💪 100</div>
+                    <div class="building-option-level">سطح دانش: پیشرفته</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide-handle" id="slideHandle">
+            <div class="slide-handle-icon">◀</div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="action-btn" onclick="goToBattle()">⚔️ رفتن به جنگ</button>
+            <button class="action-btn" onclick="openSettings()">⚙️ تنظیمات</button>
+        </div>
+
+        <div class="notification" id="notification"></div>
+    </div>
+
+    <script>
+        let selectedBuildingType = null;
+        let isPlacingBuilding = false;
+        let gameResources = {
+            coins: 1000,
+            knowledge: 500,
+            morale: 750
+        };
+
+        const buildingCosts = {
+            house: { coins: 100 },
+            farm: { coins: 150 },
+            academy: { coins: 300, knowledge: 100 },
+            barracks: { coins: 250, morale: 50 },
+            mine: { coins: 200 },
+            tower: { coins: 400, morale: 100 }
+        };
+
+        const buildingIcons = {
+            house: '🏠',
+            farm: '🌾',
+            academy: '🎓',
+            barracks: '⚔️',
+            mine: '⛏️',
+            tower: '🗼',
+            townhall: '🏛️'
+        };
+
+        const buildingNames = {
+            house: 'خانه',
+            farm: 'مزرعه',
+            academy: 'دانشکده',
+            barracks: 'پادگان',
+            mine: 'معدن',
+            tower: 'برج دفاعی',
+            townhall: 'تالار شهر'
+        };
+
+        // کنترل نوار کشویی
+        document.getElementById('slideHandle').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const slideHandle = document.getElementById('slideHandle');
+            const slideIcon = slideHandle.querySelector('.slide-handle-icon');
+            
+            sidebar.classList.toggle('open');
+            slideHandle.classList.toggle('open');
+            
+            if (sidebar.classList.contains('open')) {
+                slideIcon.textContent = '▶';
+            } else {
+                slideIcon.textContent = '◀';
+            }
+        });
+
+        // انتخاب نوع ساختمان برای ساخت
+        document.querySelectorAll('.building-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const buildingType = this.dataset.building;
+                
+                // بررسی منابع کافی
+                if (!canAffordBuilding(buildingType)) {
+                    showNotification('منابع کافی برای ساخت این ساختمان ندارید!');
+                    return;
+                }
+                
+                // انتخاب ساختمان
+                document.querySelectorAll('.building-option').forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedBuildingType = buildingType;
+                isPlacingBuilding = true;
+                
+                showNotification(`${buildingNames[buildingType]} انتخاب شد. روی نقطه مورد نظر کلیک کنید.`);
+            });
+        });
+
+        // قرار دادن ساختمان روی نقشه
+        document.getElementById('gameMap').addEventListener('click', function(e) {
+            if (!isPlacingBuilding || !selectedBuildingType) return;
+            
+            const rect = this.getBoundingClientRect();
+            const x = e.clientX - rect.left - 22; // تنظیم مرکز
+            const y = e.clientY - rect.top - 22;
+            
+            // بررسی عدم تداخل با ساختمان‌های موجود
+            if (isPositionOccupied(x, y)) {
+                showNotification('این مکان قبلاً اشغال شده است!');
+                return;
+            }
+            
+            // کسر منابع
+            deductResources(selectedBuildingType);
+            
+            // ساخت ساختمان
+            createBuilding(selectedBuildingType, x, y);
+            
+            // ریست کردن حالت انتخاب
+            resetBuildingSelection();
+            
+            showNotification(`${buildingNames[selectedBuildingType]} در حال ساخت است!`);
+        });
+
+        function canAffordBuilding(buildingType) {
+            const cost = buildingCosts[buildingType];
+            for (let resource in cost) {
+                if (gameResources[resource] < cost[resource]) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function deductResources(buildingType) {
+            const cost = buildingCosts[buildingType];
+            for (let resource in cost) {
+                gameResources[resource] -= cost[resource];
+            }
+            updateResourceDisplay();
+        }
+
+        function updateResourceDisplay() {
+            document.getElementById('coins').textContent = gameResources.coins;
+            document.getElementById('knowledge').textContent = gameResources.knowledge;
+            document.getElementById('morale').textContent = gameResources.morale;
+        }
+
+        function isPositionOccupied(x, y) {
+            const buildings = document.querySelectorAll('.building');
+            for (let building of buildings) {
+                const buildingX = parseInt(building.style.left);
+                const buildingY = parseInt(building.style.top);
+                
+                if (Math.abs(buildingX - x) < 60 && Math.abs(buildingY - y) < 60) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function createBuilding(type, x, y) {
+            const building = document.createElement('div');
+            building.className = 'building';
+            building.style.left = x + 'px';
+            building.style.top = y + 'px';
+            building.dataset.type = type;
+            
+            const icon = document.createElement('div');
+            icon.className = 'building-icon';
+            icon.textContent = buildingIcons[type];
+            building.appendChild(icon);
+            
+            // تایمر ساخت
+            const timer = document.createElement('div');
+            timer.className = 'construction-timer';
+            timer.textContent = '⏱️ 30s';
+            building.appendChild(timer);
+            
+            document.getElementById('gameMap').appendChild(building);
+            
+            // شروع تایمر ساخت
+            startConstructionTimer(building, 30);
+            
+            // اضافه کردن قابلیت کلیک
+            building.addEventListener('click', function(e) {
+                e.stopPropagation();
+                selectBuilding(this);
+            });
+        }
+
+        function startConstructionTimer(building, seconds) {
+            const timer = building.querySelector('.construction-timer');
+            let timeLeft = seconds;
+            
+            const interval = setInterval(() => {
+                timeLeft--;
+                timer.textContent = `⏱️ ${timeLeft}s`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    timer.remove();
+                    building.style.opacity = '1';
+                    showNotification(`${buildingNames[building.dataset.type]} ساخته شد!`);
+                    
+                    // اضافه کردن منابع تولیدی
+                    addResourceProduction(building.dataset.type);
+                }
+            }, 1000);
+            
+            building.style.opacity = '0.7';
+        }
+
+        function addResourceProduction(buildingType) {
+            // تولید منابع بر اساس نوع ساختمان
+            const production = {
+                house: { morale: 10 },
+                farm: { coins: 20 },
+                academy: { knowledge: 15 },
+                barracks: { morale: 25 },
+                mine: { coins: 30 },
+                tower: { morale: 15 }
+            };
+            
+            if (production[buildingType]) {
+                for (let resource in production[buildingType]) {
+                    gameResources[resource] += production[buildingType][resource];
+                }
+                updateResourceDisplay();
+            }
+        }
+
+        function selectBuilding(building) {
+            // حذف انتخاب قبلی
+            document.querySelectorAll('.building').forEach(b => b.classList.remove('selected'));
+            
+            // انتخاب ساختمان جدید
+            building.classList.add('selected');
+            
+            const buildingName = buildingNames[building.dataset.type];
+            showNotification(`${buildingName} انتخاب شد`);
+        }
+
+        function resetBuildingSelection() {
+            selectedBuildingType = null;
+            isPlacingBuilding = false;
+            document.querySelectorAll('.building-option').forEach(opt => opt.classList.remove('selected'));
+        }
+
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function goToBattle() {
+            showNotification('بخش جنگ در مرحله بعدی اضافه خواهد شد!');
+        }
+
+        function openSettings() {
+            showNotification('تنظیمات در مرحله بعدی اضافه خواهد شد!');
+        }
+
+        // تولید منابع خودکار هر 10 ثانیه
+        setInterval(() => {
+            const buildings = document.querySelectorAll('.building[data-type]');
+            buildings.forEach(building => {
+                if (!building.querySelector('.construction-timer')) {
+                    addResourceProduction(building.dataset.type);
+                }
+            });
+        }, 10000);
+
+        // نمایش پیام خوش‌آمدگویی
+        setTimeout(() => {
+            showNotification('به بازی صد خوش آمدید! ساختمان‌هایتان را بسازید و قبیله‌تان را گسترش دهید.');
+        }, 1000);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'985e06fc456b1d0c',t:'MTc1OTAwNzg0MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
